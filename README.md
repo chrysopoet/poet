@@ -1,6 +1,6 @@
-# Chrysopoet (`poet`)
+![poet — One gate to your local AI tools.](docs/banner.png)
 
-<img src="docs/emblem.svg" alt="Chrysopoet emblem" width="64" align="right" />
+# Chrysopoet (`poet`)
 
 Front-door CLI dispatcher for the [chrysopoet](https://github.com/chrysopoet) family of local-AI Rust building blocks. Discovers and runs `poet-<verb>` tools on your `PATH`, shows what is installed, and guides you when a block is missing.
 
