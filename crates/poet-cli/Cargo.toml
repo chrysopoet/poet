@@ -1,0 +1,19 @@
+[package]
+name = "poet-cli"
+description = "Front-door CLI dispatcher for the Chrysopoet building-block family (poet)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "poet_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "poet"
+path = "src/main.rs"
+
+[dependencies]
