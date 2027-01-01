@@ -6,8 +6,8 @@ use std::process::ExitCode;
 
 use poet_cli::{
     exec_or_spawn, find_executable, parse_args, render_doctor, render_list, render_missing_verb,
-    render_starter_help, search_dirs_env, write_text, Action, Platform, EXIT_NOT_FOUND, EXIT_OK,
-    EXIT_USAGE, VERSION,
+    render_starter_help, search_dirs_env, write_text, Action, Platform, EXIT_EXEC_FAILED,
+    EXIT_NOT_FOUND, EXIT_OK, EXIT_USAGE, VERSION,
 };
 
 fn main() -> ExitCode {
@@ -44,7 +44,7 @@ fn main() -> ExitCode {
                             io::stderr(),
                             &format!("poet: failed to execute `{}`: {err}\n", path.display()),
                         );
-                        126
+                        EXIT_EXEC_FAILED
                     }
                 },
                 None => {
