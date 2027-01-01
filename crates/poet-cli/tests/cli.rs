@@ -199,7 +199,7 @@ fn missing_verb_prints_install_hint_and_exits_127() {
 
 #[cfg(unix)]
 #[test]
-fn list_and_all_show_three_rings_seal_note_and_custom_plugins() {
+fn list_and_all_show_three_rings_library_crates_and_custom_plugins() {
     let dir = TempDir::new("list-all");
     write_executable(dir.path(), "poet-filter", "#!/bin/sh\nexit 0\n");
     write_executable(dir.path(), "poet-custom", "#!/bin/sh\nexit 0\n");
@@ -214,7 +214,20 @@ fn list_and_all_show_three_rings_seal_note_and_custom_plugins() {
     assert!(stdout.contains("Ring 1"), "{stdout}");
     assert!(stdout.contains("Ring 2"), "{stdout}");
     assert!(stdout.contains("Ring 3"), "{stdout}");
+    assert!(stdout.contains("poet-agent"), "{stdout}");
+    assert!(
+        stdout.contains("[library crate: chrysopoet/agent]"),
+        "{stdout}"
+    );
     assert!(stdout.contains("poet-seal"), "{stdout}");
+    assert!(
+        stdout.contains("[library crate: chrysopoet/seal]"),
+        "{stdout}"
+    );
+    assert!(
+        !stdout.contains("brew install chrysopoet/tap/poet-agent"),
+        "{stdout}"
+    );
     assert!(stdout.contains("Custom plugins"), "{stdout}");
     assert!(stdout.contains("custom"), "{stdout}");
     assert!(!stdout.contains("ignored"), "{stdout}");
@@ -224,11 +237,70 @@ fn list_and_all_show_three_rings_seal_note_and_custom_plugins() {
     assert!(json.status.success());
     let j = String::from_utf8_lossy(&json.stdout);
     assert!(j.starts_with("{\"version\":"), "{j}");
-    assert!(j.contains("\"verb\":\"filter\",\"binary\":\"poet-filter\""), "{j}");
+    assert!(
+        j.contains("\"verb\":\"filter\",\"binary\":\"poet-filter\""),
+        "{j}"
+    );
+    assert!(!j.contains("\"verb\":\"agent\""), "{j}");
     assert!(j.contains("\"installed\":true"), "{j}");
+    assert!(j.contains("\"crate\":\"poet-agent\""), "{j}");
     assert!(j.contains("\"crate\":\"poet-seal\""), "{j}");
-    assert!(j.contains("\"verb\":\"custom\",\"binary\":\"poet-custom\""), "{j}");
+    assert!(
+        j.contains("\"verb\":\"custom\",\"binary\":\"poet-custom\""),
+        "{j}"
+    );
     assert!(!j.contains("poet-ignored"), "{j}");
+}
+
+#[test]
+fn library_only_verbs_explain_crate_and_exit_127() {
+    let dir = TempDir::new("library-only");
+    for (verb, crate_name, repo) in [
+        ("agent", "poet-agent", "https://github.com/chrysopoet/agent"),
+        ("seal", "poet-seal", "https://github.com/chrysopoet/seal"),
+    ] {
+        let out = run_poet_with_bin_dir(dir.path(), &[verb]);
+        assert_eq!(out.status.code(), Some(127));
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains(crate_name), "{stderr}");
+        assert!(stderr.contains("library crate"), "{stderr}");
+        assert!(stderr.contains(repo), "{stderr}");
+        assert!(!stderr.contains("brew install"), "{stderr}");
+    }
+}
+
+#[test]
+fn rejects_trailing_arguments_on_help_version_and_builtin_flags_with_exit_2() {
+    let dir = TempDir::new("trailing-args");
+    for args in [
+        &["--help", "bogus"][..],
+        &["-h", "bogus"][..],
+        &["--version", "bogus"][..],
+        &["-V", "bogus"][..],
+        &["help", "fit", "bogus"][..],
+        &["list", "--json", "bogus"][..],
+        &["--all", "--json", "bogus"][..],
+        &["doctor", "--json", "bogus"][..],
+    ] {
+        let out = run_poet_with_bin_dir(dir.path(), args);
+        assert_eq!(out.status.code(), Some(2), "expected exit 2 for {args:?}");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(
+            stderr.contains("unexpected argument `bogus`"),
+            "unexpected stderr for {args:?}: {stderr}"
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn help_subcommand_dispatches_verb_help() {
+    let dir = TempDir::new("help-verb");
+    write_executable(dir.path(), "poet-filter", "#!/bin/sh\necho \"args:$*\"\n");
+
+    let out = run_poet_with_bin_dir(dir.path(), &["help", "filter"]);
+    assert!(out.status.success());
+    assert_eq!(String::from_utf8_lossy(&out.stdout), "args:--help\n");
 }
 
 #[cfg(unix)]
@@ -250,13 +322,19 @@ fn doctor_text_and_json_report_health_and_exit_codes() {
     let hj = String::from_utf8_lossy(&healthy.stdout);
     assert!(hj.contains("\"healthy\":true"), "{hj}");
     assert!(hj.contains("\"installed_count\":1"), "{hj}");
-    assert!(hj.contains(&format!("\"os\":\"{}\"", std::env::consts::OS)), "{hj}");
+    assert!(
+        hj.contains(&format!("\"os\":\"{}\"", std::env::consts::OS)),
+        "{hj}"
+    );
     assert!(
         hj.contains(&format!("\"arch\":\"{}\"", std::env::consts::ARCH)),
         "{hj}"
     );
     if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        assert!(hj.contains("\"name\":\"poet-sandbox-hook\",\"reachable\":true"), "{hj}");
+        assert!(
+            hj.contains("\"name\":\"poet-sandbox-hook\",\"reachable\":true"),
+            "{hj}"
+        );
     }
 
     let text = run_poet_with_bin_dir(populated.path(), &["doctor"]);
