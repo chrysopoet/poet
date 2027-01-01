@@ -1,3 +1,5 @@
-# State
+# State: src
 
-`poet` (`poet-cli`) is at `v0.1.0` (`Stage: public`). It provides git/cargo-style `poet <verb>` dispatch to installed `poet-<verb>` binaries, the Starter 5-verb toolbar, `--all`, and `doctor`.
+## Architecture
+- `chrysopoet/poet/front-door` [product]: Thin Front-Door CLI Dispatcher (`poet`) — `poet` (`poet-cli` crate) is the single front-door CLI for the Chrysopoet building-block family. It uses only the Rust standard library and contains zero domain logic from any u...
+
