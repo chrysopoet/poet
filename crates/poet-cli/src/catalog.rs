@@ -136,14 +136,6 @@ pub const BLOCKS: &[Block] = &[
         "No-guest-kernel Linux process VM",
         "chrysopoet/tap/poet-vm",
     ),
-    block(
-        "budget",
-        "poet-budget",
-        "chrysopoet/budget",
-        Ring::GoDeeper,
-        "Machine-wide cooperative memory and disk admission permits",
-        "chrysopoet/tap/poet-budget",
-    ),
     // Ring 3 — Foundation
     block(
         "workspace",
@@ -152,14 +144,6 @@ pub const BLOCKS: &[Block] = &[
         Ring::Foundation,
         "Cross-tool project workspaces and process-safe holds",
         "chrysopoet/tap/poet-workspace",
-    ),
-    block(
-        "proc",
-        "poet-proc",
-        "chrysopoet/proc",
-        Ring::Foundation,
-        "Cross-platform process-tree supervision and memory tracking",
-        "chrysopoet/tap/poet-proc",
     ),
 ];
 
