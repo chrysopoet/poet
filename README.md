@@ -57,7 +57,7 @@ poet doctor --json               # check installed blocks and platform readiness
 - **Examples:** runnable Level 1–3 blueprints in [chrysopoet/examples](https://github.com/chrysopoet/examples).
 - **Ring 1 (Start here):** [sandbox](https://github.com/chrysopoet/sandbox), [filter](https://github.com/chrysopoet/filter), [fit](https://github.com/chrysopoet/fit), [eval](https://github.com/chrysopoet/eval), [proxy](https://github.com/chrysopoet/proxy).
 - **Ring 2 (Go deeper):** [vm](https://github.com/chrysopoet/vm), [agent](https://github.com/chrysopoet/agent) (Rust library crate).
-- **Ring 3 (Foundation):** [workspace](https://github.com/chrysopoet/workspace), [seal](https://github.com/chrysopoet/seal) (Rust library crate). Process supervision and machine-wide memory/disk budgeting live in `ordinith/velis` (`velis`), backed by `materith/salum` (`salum`).
+- **Ring 3 (Foundation):** [workspace](https://github.com/chrysopoet/workspace), [seal](https://github.com/chrysopoet/seal) (Rust library crate). Process supervision and machine-wide memory/disk budgeting live in `ordinith/order` (`order`), backed by `materith/matter` (`matter`).
 - **Decision record:** [docs/adr/front-door.md](docs/adr/front-door.md).
 
 ## License
