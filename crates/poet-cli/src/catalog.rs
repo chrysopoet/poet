@@ -183,10 +183,18 @@ pub const LIBRARIES: &[Library] = &[
     ),
 ];
 
-pub(crate) const KNOWN_HELPERS: &[&str] = &["sandbox-hook", "vm-runner"];
+pub(crate) const KNOWN_HELPERS: &[&str] = &[
+    "sandbox-hook",
+    "sandbox-vm-runner",
+    "sandbox-cell",
+    "sandbox-confine",
+    "vm-runner",
+];
 pub(crate) const MACOS_ARM64_HELPERS: &[&str] = &[
     "poet-sandbox",
     "poet-sandbox-hook",
+    "poet-sandbox-vm-runner",
+    "poet-sandbox-cell",
     "poet-vm",
     "poet-vm-runner",
 ];

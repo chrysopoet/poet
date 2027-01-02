@@ -13,7 +13,7 @@ Stage: public.
 - **One command to start.** Run `poet` to see the 5 Starter verbs (`sandbox`, `filter`, `fit`, `eval`, `proxy`) and their install status.
 - **Zero duplicated logic.** `poet` is a thin, stdlib-only dispatcher (`git`/`cargo` style) that `exec`s each standalone `poet-<verb>` binary directly.
 - **Self-teaching when missing.** Running an uninstalled verb explains what it does and prints the exact `brew install` command.
-- **Extensible via `PATH`.** Drop any executable named `poet-<name>` on your `PATH` and `poet <name>` and `poet --all` pick it up automatically.
+- **Extensible via `PATH`.** Drop any executable named `poet-<name>` on your `PATH` and `poet <name>` and `poet list` pick it up automatically.
 
 ### How it works
 
@@ -48,7 +48,7 @@ cargo test | poet filter         # compress verbose output while keeping every f
 poet fit                         # predict local model RAM and KV-cache fit
 poet eval                        # run reproducible local benchmarks
 poet proxy                       # run a secret-substituting egress allowlist proxy
-poet --all                       # reveal Ring 2/3 tools and custom poet-* plugins
+poet list                        # reveal Ring 2/3 tools and custom poet-* plugins
 poet doctor --json               # check installed blocks and platform readiness
 ```
 

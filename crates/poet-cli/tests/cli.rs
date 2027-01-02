@@ -97,7 +97,7 @@ fn starter_help_shows_five_verbs_and_live_install_status() {
             "{stdout}"
         );
         assert!(
-            stdout.contains("Run 'poet --all' to see engines, foundation tools, and custom plugins, or 'poet doctor' to check your setup."),
+            stdout.contains("Run 'poet list' to see engines, foundation tools, and custom plugins, or 'poet doctor' to check your setup."),
             "{stdout}"
         );
     }
@@ -199,16 +199,24 @@ fn missing_verb_prints_install_hint_and_exits_127() {
 
 #[cfg(unix)]
 #[test]
-fn list_and_all_show_three_rings_library_crates_and_custom_plugins() {
-    let dir = TempDir::new("list-all");
+fn list_shows_three_rings_library_crates_and_custom_plugins() {
+    let dir = TempDir::new("list");
     write_executable(dir.path(), "poet-filter", "#!/bin/sh\nexit 0\n");
     write_executable(dir.path(), "poet-custom", "#!/bin/sh\nexit 0\n");
     // Non-executable file with poet- prefix must be ignored.
     fs::write(dir.path().join("poet-ignored"), "not executable").unwrap();
-    // Helper binary must not show up as a custom plugin.
-    write_executable(dir.path(), "poet-vm-runner", "#!/bin/sh\nexit 0\n");
+    // Internal helper binaries must not show up as custom plugins.
+    for helper in [
+        "poet-sandbox-hook",
+        "poet-sandbox-vm-runner",
+        "poet-sandbox-cell",
+        "poet-sandbox-confine",
+        "poet-vm-runner",
+    ] {
+        write_executable(dir.path(), helper, "#!/bin/sh\nexit 0\n");
+    }
 
-    let text = run_poet_with_bin_dir(dir.path(), &["--all"]);
+    let text = run_poet_with_bin_dir(dir.path(), &["list"]);
     assert!(text.status.success());
     let stdout = String::from_utf8_lossy(&text.stdout);
     assert!(stdout.contains("Ring 1"), "{stdout}");
@@ -231,7 +239,18 @@ fn list_and_all_show_three_rings_library_crates_and_custom_plugins() {
     assert!(stdout.contains("Custom plugins"), "{stdout}");
     assert!(stdout.contains("custom"), "{stdout}");
     assert!(!stdout.contains("ignored"), "{stdout}");
-    assert!(!stdout.contains("vm-runner"), "{stdout}");
+    for helper_verb in [
+        "sandbox-hook",
+        "sandbox-vm-runner",
+        "sandbox-cell",
+        "sandbox-confine",
+        "vm-runner",
+    ] {
+        assert!(
+            !stdout.contains(helper_verb),
+            "leaked {helper_verb} in:\n{stdout}"
+        );
+    }
 
     let json = run_poet_with_bin_dir(dir.path(), &["list", "--json"]);
     assert!(json.status.success());
@@ -250,6 +269,15 @@ fn list_and_all_show_three_rings_library_crates_and_custom_plugins() {
         "{j}"
     );
     assert!(!j.contains("poet-ignored"), "{j}");
+    for helper in [
+        "poet-sandbox-hook",
+        "poet-sandbox-vm-runner",
+        "poet-sandbox-cell",
+        "poet-sandbox-confine",
+        "poet-vm-runner",
+    ] {
+        assert!(!j.contains(helper), "leaked {helper} in:\n{j}");
+    }
 }
 
 #[test]
@@ -279,7 +307,6 @@ fn rejects_trailing_arguments_on_help_version_and_builtin_flags_with_exit_2() {
         &["-V", "bogus"][..],
         &["help", "fit", "bogus"][..],
         &["list", "--json", "bogus"][..],
-        &["--all", "--json", "bogus"][..],
         &["doctor", "--json", "bogus"][..],
     ] {
         let out = run_poet_with_bin_dir(dir.path(), args);

@@ -45,18 +45,23 @@ pub fn render_starter_help(dirs: &[PathBuf]) -> String {
     }
     let _ = writeln!(
         out,
-        "\nRun 'poet --all' to see engines, foundation tools, and custom plugins, or 'poet doctor' to check your setup."
+        "\nRun 'poet list' to see engines, foundation tools, and custom plugins, or 'poet doctor' to check your setup."
     );
     out
 }
 
-/// Render the full 3-ring catalog plus discovered custom plugins (`poet --all` / `poet list`).
+/// Render the full 3-ring catalog plus discovered custom plugins (`poet list [--json]`).
 pub fn render_list(dirs: &[PathBuf], json: bool) -> String {
     let plugins = discover_custom_plugins(dirs);
     if json {
         return render_list_json(dirs, &plugins);
     }
-    let width = BLOCKS.iter().map(|b| b.summary.len()).max().unwrap_or(0);
+    let width = BLOCKS
+        .iter()
+        .map(|b| b.summary.len())
+        .chain(LIBRARIES.iter().map(|l| l.summary.len()))
+        .max()
+        .unwrap_or(0);
     let mut out = String::new();
     let _ = writeln!(out, "Chrysopoet (poet {VERSION}) — all building blocks\n");
     for ring in [Ring::StartHere, Ring::GoDeeper, Ring::Foundation] {
@@ -219,14 +224,19 @@ pub fn render_doctor(dirs: &[PathBuf], platform: Platform, json: bool) -> (Strin
         }
     }
     if !helpers.is_empty() {
+        let helper_width = helpers.iter().map(|(n, _)| n.len()).max().unwrap_or(0);
         let _ = writeln!(out, "\nmacOS ARM64 helpers:");
         for (name, path) in &helpers {
             match path {
                 Some(p) => {
-                    let _ = writeln!(out, "  [ok]      {:<18} {}", name, p.display());
+                    let _ = writeln!(out, "  [ok]      {:<helper_width$}  {}", name, p.display());
                 }
                 None => {
-                    let _ = writeln!(out, "  [missing] {:<18} not found on PATH", name);
+                    let _ = writeln!(
+                        out,
+                        "  [missing] {:<helper_width$}  not found on PATH",
+                        name
+                    );
                 }
             }
         }
@@ -258,7 +268,7 @@ pub fn render_missing_verb(verb: &str) -> String {
         )
     } else {
         format!(
-            "poet: unknown verb `{verb}` (`poet-{verb}` was not found on PATH).\n\nRun `poet --all` to list built-in blocks and installed custom plugins.\n"
+            "poet: unknown verb `{verb}` (`poet-{verb}` was not found on PATH).\n\nRun `poet list` to list built-in blocks and installed custom plugins.\n"
         )
     }
 }
@@ -338,7 +348,7 @@ mod tests {
 
         let unknown = render_missing_verb("widgets");
         assert!(unknown.contains("poet-widgets"));
-        assert!(unknown.contains("poet --all"));
+        assert!(unknown.contains("poet list"));
     }
 
     #[test]
@@ -352,6 +362,8 @@ mod tests {
         assert!(json_out.contains("\"healthy\":false"));
         assert!(json_out.contains("\"os\":\"macos\",\"arch\":\"aarch64\""));
         assert!(json_out.contains("\"poet-sandbox-hook\""));
+        assert!(json_out.contains("\"poet-sandbox-vm-runner\""));
+        assert!(json_out.contains("\"poet-sandbox-cell\""));
         assert!(json_out.contains("\"poet-vm-runner\""));
         assert!(!json_out.contains("\"verb\":\"agent\""));
 
@@ -371,6 +383,18 @@ mod tests {
         assert!(
             !text.contains("brew install chrysopoet/tap/poet-agent"),
             "{text}"
+        );
+        let status_cols: Vec<usize> = text
+            .lines()
+            .filter_map(|line| {
+                line.find("[install:")
+                    .or_else(|| line.find("[library crate:"))
+            })
+            .collect();
+        assert!(!status_cols.is_empty(), "{text}");
+        assert!(
+            status_cols.iter().all(|&col| col == status_cols[0]),
+            "misaligned status columns {status_cols:?} in:\n{text}"
         );
 
         let json = render_list(&[], true);

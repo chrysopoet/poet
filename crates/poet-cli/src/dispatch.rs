@@ -45,7 +45,7 @@ where
             [other, ..] => Action::UsageError(format!("invalid verb `{other}`")),
         },
         "-V" | "--version" => parse_no_args(&first, &rest, Action::Version),
-        "--all" | "list" => parse_json_flag(&first, &rest, |json| Action::List { json }),
+        "list" => parse_json_flag("list", &rest, |json| Action::List { json }),
         "doctor" => parse_json_flag("doctor", &rest, |json| Action::Doctor { json }),
         flag if flag.starts_with('-') => Action::UsageError(format!(
             "unknown option `{flag}`. Run `poet --help` to see available verbs."
@@ -205,19 +205,10 @@ fn is_executable(path: &Path) -> bool {
 }
 
 /// Execute a resolved binary as a child process and return its exit code.
-pub fn spawn_and_wait(binary: &Path, args: &[String]) -> io::Result<i32> {
+#[cfg(not(unix))]
+fn spawn_and_wait(binary: &Path, args: &[String]) -> io::Result<i32> {
     let status = ProcessCommand::new(binary).args(args).status()?;
-    if let Some(code) = status.code() {
-        return Ok(code);
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::process::ExitStatusExt;
-        if let Some(sig) = status.signal() {
-            return Ok(128 + sig);
-        }
-    }
-    Ok(1)
+    Ok(status.code().unwrap_or(1))
 }
 
 /// Replace the current process on Unix via `exec`, or spawn and wait on non-Unix.
@@ -252,7 +243,6 @@ mod tests {
         );
         assert_eq!(parse_args(["-V"]), Action::Version);
         assert_eq!(parse_args(["--version"]), Action::Version);
-        assert_eq!(parse_args(["--all"]), Action::List { json: false });
         assert_eq!(parse_args(["list"]), Action::List { json: false });
         assert_eq!(parse_args(["list", "--json"]), Action::List { json: true });
         assert_eq!(parse_args(["doctor"]), Action::Doctor { json: false });
@@ -273,7 +263,6 @@ mod tests {
             vec!["help", "--bad"],
             vec!["help", "../sh", "bogus"],
             vec!["list", "--json", "bogus"],
-            vec!["--all", "--json", "bogus"],
             vec!["doctor", "--json", "bogus"],
         ] {
             assert!(
@@ -311,6 +300,7 @@ mod tests {
     #[test]
     fn rejects_unknown_flags_and_path_traversal_verbs() {
         assert!(matches!(parse_args(["--bogus"]), Action::UsageError(_)));
+        assert!(matches!(parse_args(["--all"]), Action::UsageError(_)));
         assert!(matches!(parse_args(["../sh"]), Action::UsageError(_)));
         assert!(matches!(parse_args(["a/b"]), Action::UsageError(_)));
         assert!(matches!(

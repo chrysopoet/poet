@@ -20,7 +20,7 @@ pub use catalog::{
 };
 pub use dispatch::{
     discover_custom_plugins, exec_or_spawn, find_executable, parse_args, rewrite_verb_args,
-    search_dirs_env, search_dirs_from, spawn_and_wait, Action,
+    search_dirs_env, search_dirs_from, Action,
 };
 pub use render::{
     render_doctor, render_list, render_missing_verb, render_starter_help, write_text,
